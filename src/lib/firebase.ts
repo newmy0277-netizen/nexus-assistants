@@ -5,7 +5,7 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import { ChatSession, Message, Snippet, ChatFolder } from './storage';
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 
 export const googleProvider = new GoogleAuthProvider();
@@ -14,8 +14,13 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 export const loginWithGoogle = async () => {
   try {
     await signInWithPopup(auth, googleProvider);
-  } catch (error) {
-    console.error('Error signing in with Google', error);
+  } catch (error: any) {
+    if (error?.message?.includes('auth/unauthorized-domain')) {
+      alert(`The domain ${window.location.hostname} is not authorized in Firebase.\n\nTo fix this: Go to Firebase Console -> Authentication -> Settings -> Authorized domains, and add this domain.`);
+    } else {
+      console.error('Error signing in with Google', error);
+      alert('Error signing in with Google: ' + (error?.message || 'Unknown error'));
+    }
   }
 };
 

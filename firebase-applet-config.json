@@ -1,10 +1,9 @@
 {
-  "projectId": "gen-lang-client-0415620596",
-  "appId": "1:812865911584:web:bbced3a83a9c1a9bb93545",
-  "apiKey": "AIzaSyCumccdxXEvuMEgk2lNuogrhuVVB_qfJRA",
-  "authDomain": "gen-lang-client-0415620596.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-6bdd7e39-9554-46fb-bc99-19b0de8e2cac",
-  "storageBucket": "gen-lang-client-0415620596.firebasestorage.app",
-  "messagingSenderId": "812865911584",
-  "measurementId": ""
+  "projectId": "nexus-ai01",
+  "appId": "1:1052497792061:web:fe4e43624242bbedbbae54",
+  "apiKey": "AIzaSyB177CfnyLfgrSVqjD2fjALmDyks-N8470",
+  "authDomain": "nexus-ai01.firebaseapp.com",
+  "storageBucket": "nexus-ai01.firebasestorage.app",
+  "messagingSenderId": "1052497792061",
+  "measurementId": "G-LHNSS70R5C"
 }
