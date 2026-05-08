@@ -1,0 +1,9 @@
+{
+  "name": "Nexus Assistants",
+  "description": "An intelligent AI assistant featuring code generation, summarization, and a modern chat interface.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": []
+}

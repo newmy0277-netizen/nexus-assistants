@@ -1,0 +1,119 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() { return request.auth != null; }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    
+    function getUserData() {
+      let profile = get(/databases/$(database)/documents/profiles/$(request.auth.uid));
+      return profile != null ? profile.data : {"role": "user"};
+    }
+    
+    function isAdmin() {
+      return isSignedIn() && getUserData().get('role', 'user') == 'admin';
+    }
+
+    function isGuest() {
+      return isSignedIn() && getUserData().get('role', 'user') == 'guest';
+    }
+
+    function isValidProfile(data) {
+      return data.uid == request.auth.uid
+          && data.displayName is string && data.displayName.size() <= 100
+          && data.email is string
+          && data.updatedAt is number
+          && (data.get('role', 'user') in ['admin', 'user', 'guest']);
+    }
+
+    match /profiles/{userId} {
+      // Users can manage their own profile. Admins can see all profiles.
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      // Explicit list validation against resource.data so queries work
+      allow list: if isSignedIn() && (request.auth.uid == resource.data.uid || isAdmin());
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidProfile(incoming());
+      allow update: if isSignedIn() && request.auth.uid == userId && isValidProfile(incoming());
+    }
+
+    function isValidChat(data) {
+      return data.get('userId', '') == request.auth.uid 
+          && data.get('title', '') is string 
+          && data.get('title', '').size() <= 200
+          && data.get('updatedAt', 0) is number
+          && (data.get('isPinned', false) is bool)
+          && (data.get('folderId', null) == null || data.get('folderId', '') is string);
+    }
+
+    match /chats/{chatId} {
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidChat(incoming());
+                    
+      allow update: if isSignedIn() 
+                    && existing().userId == request.auth.uid
+                    && isValidChat(incoming());
+                    
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      match /messages/{messageId} {
+        function isValidMessage(data) {
+          return data.get('role', '') is string
+              && data.get('content', '') is string;
+        }
+
+        function isChatOwner() {
+          let chat = get(/databases/$(database)/documents/chats/$(chatId));
+          return chat != null && chat.data.userId == request.auth.uid;
+        }
+
+        allow read, list: if isSignedIn() && isChatOwner();
+        
+        allow create: if isSignedIn() 
+                      && isValidMessage(incoming())
+                      && isChatOwner();
+                      
+        allow update: if isSignedIn() && isChatOwner();
+                      
+        allow delete: if isSignedIn() && isChatOwner();
+      }
+    }
+
+    match /folders/{folderId} {
+      function isValidFolder(data) {
+        return data.get('userId', '') == request.auth.uid 
+            && data.get('name', '') is string
+            && data.get('createdAt', 0) is number;
+      }
+
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidFolder(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid;
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /snippets/{snippetId} {
+      function isValidSnippet(data) {
+        return data.keys().hasAll(['userId', 'title', 'code', 'language', 'createdAt'])
+            && data.keys().size() == 5
+            && data.userId == request.auth.uid
+            && data.title is string && data.title.size() <= 200
+            && data.code is string && data.code.size() <= 1000000
+            && data.language is string && data.language.size() <= 50
+            && data.createdAt is number;
+      }
+
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && !isGuest() && isValidId(snippetId) && isValidSnippet(incoming());
+      allow update: if isSignedIn() && !isGuest() && existing().userId == request.auth.uid && isValidSnippet(incoming()) && incoming().userId == existing().userId;
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}
